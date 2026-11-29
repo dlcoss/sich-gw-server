@@ -1,0 +1,66 @@
+name: Clean-Room GW_Server.DLL CI (Gate G1)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-mingw-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW-w64 (i686) & Wine
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-i686 binutils-mingw-w64-i686 wine
+          wine --version
+      - name: Build production & lab Win32 x86 DLLs + host tests
+        run: |
+          make host-tests
+          make all
+      - name: Verify PE ABI exports, imports, and run security suite
+        run: |
+          python3 tests/run_tests.py --wine wine
+      - name: Upload MinGW artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gw-server-mingw-x86
+          path: |
+            build/GW_Server.dll
+            build/GW_Server_lab.dll
+
+  build-msvc-x86:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (Win32 x86 MSVC)
+        run: |
+          cmake -B build-msvc -A Win32 -DSICH_ALLOW_LOCAL_LAB=0 -DSICH_BUILD_TESTS=ON
+          cmake -B build-msvc-lab -A Win32 -DSICH_ALLOW_LOCAL_LAB=1 -DSICH_BUILD_TESTS=ON
+          cmake -B build-msvc-pintest -A Win32 -DSICH_ALLOW_LOCAL_LAB=1 -DSICH_USE_CI_TEST_PUBKEY=ON -DSICH_BUILD_TESTS=OFF
+      - name: Build Release DLLs & tests
+        run: |
+          cmake --build build-msvc --config Release
+          cmake --build build-msvc-lab --config Release
+          cmake --build build-msvc-pintest --config Release
+      - name: Inspect PE Exports & Imports (dumpbin)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x86' } | Select-Object -First 1 -ExpandProperty FullName
+          & $dumpbin /EXPORTS build-msvc\Release\GW_Server.dll
+          & $dumpbin /IMPORTS build-msvc\Release\GW_Server.dll
+      - name: Run MSVC core & Win32 DLL tests
+        run: |
+          .\build-msvc-lab\Release\test_core.exe
+          python tests/run_tests.py --dll-prod build-msvc\Release\GW_Server.dll --dll-lab build-msvc-lab\Release\GW_Server.dll --dll-pintest build-msvc-pintest\Release\GW_Server.dll --test-exe build-msvc-lab\Release\test_win32_dll.exe --native-win32
+      - name: Upload MSVC artifacts (SignPath / VirusTotal input)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gw-server-msvc-x86
+          path: |
+            build-msvc/Release/GW_Server.dll
+            build-msvc-lab/Release/GW_Server.dll

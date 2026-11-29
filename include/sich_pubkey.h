@@ -1,0 +1,33 @@
+#ifndef SICH_PUBKEY_H
+#define SICH_PUBKEY_H
+
+#include <stdint.h>
+
+/*
+ * Embedded Sich Platform (sich.gg) Ed25519 production release/allowlist verification public key.
+ * Matches Sich Production Release Key (3fdd7441d6c92e12...19656985).
+ * Override at compile time via -DSICH_PUBKEY_BYTES="{...}" if rotating keys.
+ * Private key is NEVER stored in source control.
+ */
+#ifndef SICH_PUBKEY_BYTES
+#if defined(SICH_USE_CI_TEST_PUBKEY) && SICH_USE_CI_TEST_PUBKEY && defined(SICH_ALLOW_LOCAL_LAB) && SICH_ALLOW_LOCAL_LAB
+/* Deterministic CI test key (sha256("sich-ci-test-ed25519-key-v1")), lab test builds only */
+#define SICH_PUBKEY_BYTES { \
+    0x85, 0x19, 0xf3, 0x38, 0x0d, 0x6c, 0x7b, 0x5d, \
+    0xd0, 0x9f, 0xf2, 0x46, 0x65, 0x66, 0x6e, 0x2e, \
+    0x19, 0x32, 0x83, 0x43, 0xd0, 0x7c, 0x15, 0x66, \
+    0x2d, 0xb7, 0x74, 0x24, 0x3d, 0xca, 0xae, 0xa0  \
+}
+#else
+#define SICH_PUBKEY_BYTES { \
+    0x3f, 0xdd, 0x74, 0x41, 0xd6, 0xc9, 0x2e, 0x12, \
+    0x31, 0x20, 0xee, 0xd0, 0xd7, 0x09, 0xad, 0x5e, \
+    0x35, 0xe6, 0x00, 0x67, 0x2f, 0xc4, 0xf2, 0x7b, \
+    0x84, 0x7d, 0xf2, 0xdd, 0x19, 0x65, 0x69, 0x85  \
+}
+#endif
+#endif
+
+static const uint8_t SICH_EMBEDDED_ED25519_PUBKEY[32] = SICH_PUBKEY_BYTES;
+
+#endif /* SICH_PUBKEY_H */

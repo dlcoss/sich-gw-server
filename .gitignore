@@ -1,0 +1,12 @@
+build/
+build-msvc/
+build-msvc-lab/
+*.o
+*.obj
+*.dll
+*.exe
+*.lib
+*.exp
+*.pdb
+*.ilk
+.DS_Store

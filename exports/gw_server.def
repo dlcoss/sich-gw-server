@@ -1,0 +1,7 @@
+EXPORTS
+    "?GW_InitAll@@YAHXZ" = GW_InitAll
+    "?GW_SendRequest@@YAKPADH@Z" = GW_SendRequest
+    "?GW_GetRequestResult@@YAKKPAPADPAH@Z" = GW_GetRequestResult
+    "?GW_Process@@YAXXZ" = GW_Process
+    "?GW_CloseRequest@@YAXK@Z" = GW_CloseRequest
+    "?GW_CloseAll@@YAXXZ" = GW_CloseAll
